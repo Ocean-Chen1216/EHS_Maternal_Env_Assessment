@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>母性保護環境評估表 v2.6 (分級結論精確版)</title>
+<style>
+  body { font-family: -apple-system, "Microsoft JhengHei", sans-serif; background: #fff; margin: 0; padding: 0; color: #333; }
+  .container { background: white; padding: 15px; margin: 15px auto 100px auto; max-width: 800px; border-left: 1px solid #eee; border-right: 1px solid #eee; }
+  .section { margin-bottom: 30px; border: 1px solid #eee; padding: 20px; border-radius: 4px; position: relative; }
+  .section h3 { margin-top: 0; border-bottom: 2px solid #0288d1; padding-bottom: 10px; font-size: 1.1rem; color: #0288d1; display: flex; justify-content: space-between; align-items: center; }
+  .btn-reset-ui { font-size: 0.8rem; background: #f3f4f6; color: #666; border: 1px solid #ddd; padding: 4px 10px; border-radius: 4px; cursor: pointer; }
+  label { display: block; margin-bottom: 8px; font-weight: bold; color: #555; }
+  select, input[type="date"], textarea { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 4px; font-size: 16px; box-sizing: border-box; background: #fff; }
+  .risk-row { padding: 25px 0; border-bottom: 1px solid #eee; }
+  .risk-header { margin-bottom: 15px; font-size: 1.1rem; display: flex; align-items: center; justify-content: space-between; }
+  .cat-tag { font-size: 0.75rem; color: #777; background: #f0f0f0; padding: 2px 6px; border-radius: 4px; }
+  .risk-id { background: #0288d1; color: #fff; padding: 2px 8px; border-radius: 3px; font-size: 0.85rem; margin-right: 8px; }
+  .lvl-btn-group { display: flex; gap: 10px; margin-bottom: 15px; }
+  .btn-lvl { flex: 1; padding: 12px 5px; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; text-align: center; font-size: 0.9rem; background: #fdfdfd; font-weight: bold; color: #777; transition: 0.2s; }
+  .btn-lvl1.active { background: #2ecc71; color: white; border-color: #27ae60; }
+  .btn-lvl2.active { background: #f39c12; color: white; border-color: #e67e22; }
+  .btn-lvl3.active { background: #e74c3c; color: white; border-color: #c0392b; }
+  .standard-container { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .standard-box { font-size: 0.8rem; color: #666; background: #f9f9f9; padding: 10px; border-radius: 4px; border: 1px solid #eee; }
+  .standard-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; }
+  .standard-box:hover .standard-text { -webkit-line-clamp: unset; overflow: visible; background: #f9f9f9; position: relative; z-index: 10; }
+  .standard-box.selected { border: 2px solid #0288d1; background: #e1f5fe; color: #333; }
+  .standard-label { font-size: 0.7rem; font-weight: bold; margin-bottom: 4px; display: block; color: #999; }
+  .fab-container { position: fixed; bottom: 25px; right: 25px; display: flex; flex-direction: column; gap: 12px; z-index: 1000; }
+  .btn-float { padding: 15px 30px; border-radius: 4px; color: white; font-weight: bold; box-shadow: 0 4px 12px rgba(0,0,0,0.15); cursor: pointer; border: none; min-width: 160px; font-size: 1rem; background: #0288d1; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div style="text-align:right; font-size:0.7rem; color:#ccc; margin-bottom:10px;">v2.6 (分級結論精確版)</div>
+  <h2 style="text-align:center; color:#0288d1; margin-top:0;">母性健康保護環境評估表</h2>
+  <div class="section">
+    <h3>1. 基本資料</h3>
+    <label>評估部門環境</label>
+    <select id="evalDept" onchange="saveCache()"><option value="V1">V1</option>
+<option value="V2">V2</option>
+<option value="V3">V3</option>
+<option value="V5">V5</option>
+<option value="V6">V6</option>
+<option value="V7">V7</option>
+<option value="工務">工務</option>
+<option value="行銷">行銷</option>
+<option value="財會">財會</option>
+<option value="開發">開發</option>
+<option value="資訊">資訊</option>
+<option value="運籌">運籌</option>
+<option value="新事業">新事業</option>
+<option value="總管理">總管理</option></select>
+    <div style="height:15px;"></div>
+    <label>評估日期</label>
+    <input type="date" id="evalDate" onchange="saveCache()">
+  </div>
+  <div class="section">
+    <h3>2. 危害辨識與分級 <button class="btn-reset-ui" onclick="resetForm()">↺ 重製表單</button></h3>
+    <div id="riskList"></div>
+  </div>
+  <div class="section">
+    <h3>3. 評估人簽章</h3>
+    <canvas id="sigCanvas" style="width:100%; height:120px; border:1px dashed #ccc; background:#fafafa;"></canvas>
+    <button onclick="clearSig()" style="margin-top:10px; background:none; border:none; color:#0288d1; text-decoration:underline; cursor:pointer;">清除簽名重簽</button>
+  </div>
+</div>
+<div class="fab-container"><button class="btn-float" onclick="generateReport()">📥 生成環境評估報告</button></div>
+
+<script>
+document.getElementById('evalDate').valueAsDate = new Date();
+const questions = [{"id": "E01", "q": "危險機械運轉 (起重機、捲揚機、動力運搬機)", "cat": "物理性危害", "lvls": ["無從事", "-", "從事該項工作 (法規禁止或醫師認定有害)"]}, {"id": "E02", "q": "噪音 (TWA)", "cat": "物理性危害", "lvls": ["小於 80 dB", "80 - 84 dB", "大於等於 85 dB"]}, {"id": "E03", "q": "工作場所跌倒/衝撞危害 (如階梯<30cm、物品無防震)", "cat": "物理性危害", "lvls": ["經評估無母性健康危害", "經評估可能有母性健康危害 (需醫師面談)", "經評估有母性健康危害 (應調整工作)"]}, {"id": "E04", "q": "有害輻射", "cat": "物理性危害", "lvls": ["無有害輻射散布", "醫師評估可能影響者", "明顯有危害，應予調離"]}, {"id": "E05", "q": "異常氣壓", "cat": "物理性危害", "lvls": ["非屬異常氣壓作業", "-", "高壓室或潛水作業"]}, {"id": "E06", "q": "礦場地下/坑內作業", "cat": "物理性危害", "lvls": ["無從事", "-", "從事該項工作 (妊娠中/分娩後未滿1年禁止)"]}, {"id": "E07", "q": "顯著振動作業 (鑿岩機、鏈鋸、鉚釘機等)", "cat": "物理性危害", "lvls": ["無從事", "經採取減震措施且醫師評估無害", "從事該項工作 (法規禁止或醫師認定有害)"]}, {"id": "E08", "q": "高溫/低溫作業 (極大溫差)", "cat": "物理性危害", "lvls": ["經評估無母性健康危害", "經評估可能有母性健康危害 (需醫師面談)", "經評估有母性健康危害 (應調整工作)"]}, {"id": "E09", "q": "危害性化學品", "cat": "化學性危害", "lvls": ["-", "暴露於具生殖毒性、生殖細胞致突變性物質，或其他對哺乳功能有不良影響之化學品", "暴露於屬生殖毒性物質第一級、生殖細胞致突變性物質第一級之化學品"]}, {"id": "E10", "q": "抗細胞分裂劑/具細胞毒性藥物", "cat": "化學性危害", "lvls": ["無暴露", "有暴露風險但低於標準", "有危害母體/胎兒健康之虞"]}, {"id": "E11", "q": "有PEL化學品", "cat": "化學性危害", "lvls": ["<1/10 PEL", "1/10 ~ 1/2 PEL", ">1/2 PEL"]}, {"id": "E12", "q": "三氯乙烯", "cat": "化學性危害", "lvls": ["-", "-", "25 ppm / 134.5 mg/m3"]}, {"id": "E13", "q": "丙烯醯胺", "cat": "化學性危害", "lvls": ["-", "-", "0.015 mg/m3"]}, {"id": "E14", "q": "二硫化碳", "cat": "化學性危害", "lvls": ["-", "-", "5 ppm / 15.5 mg/m3"]}, {"id": "E15", "q": "次乙亞胺", "cat": "化學性危害", "lvls": ["-", "-", "0.25 ppm / 0.44 mg/m3"]}, {"id": "E16", "q": "汞及其無機化合物（以汞計）", "cat": "化學性危害", "lvls": ["-", "-", "0.025 mg/m3"]}, {"id": "E17", "q": "環氧乙烷", "cat": "化學性危害", "lvls": ["-", "-", "0.5 ppm / 0.9 mg/m3"]}, {"id": "E18", "q": "皮膚吸收毒性物質/窒息性氣體", "cat": "化學性危害", "lvls": ["經評估無母性健康危害", "經評估可能有母性健康危害 (需醫師面談)", "經評估有母性健康危害 (應調整工作)"]}, {"id": "E19", "q": "砷及其無機化合物（以砷計）", "cat": "化學性危害", "lvls": ["-", "-", "0.005 mg/m3"]}, {"id": "E20", "q": "空氣鉛濃度", "cat": "化學性危害", "lvls": ["-", "-", "大於 0.025 mg/m3"]}, {"id": "E21", "q": "血中鉛濃度", "cat": "化學性危害", "lvls": ["小於 5 ug/dL", "5 - 10 ug/dL", "大於等於 10 μg/dL"]}, {"id": "E22", "q": "弓形蟲", "cat": "生物性危害", "lvls": ["無暴露環境", "-", "有暴露"]}, {"id": "E23", "q": "德國麻疹/B肝/C肝/水痘/HIV", "cat": "生物性危害", "lvls": ["無暴露環境", "具免疫力但有暴露、有暴露但無從事血液或體液交換之工作", "無免疫力且有暴露環境、有暴露且有從事血液或體液交換之工作"]}, {"id": "E24", "q": "肺結核", "cat": "生物性危害", "lvls": ["無暴露環境", "暴露於肺結核感染之作業，經醫師評估可能影響母體、胎兒或嬰兒健康者。", "暴露於肺結核感染之作業，經醫師評估可能有危害母體、胎兒或嬰兒健康者。"]}, {"id": "E25", "q": "以人工提舉、放、推、拉、搬運或移動重物", "cat": "人因性危害", "lvls": ["-", "醫師評估或KIM中等", "醫師評估或KIM中高、高等附載"]}, {"id": "E26", "q": "工作姿勢", "cat": "人因性危害", "lvls": ["人體工學良好", "有重複動作/空間狹窄", "醫師判定具健康危害"]}, {"id": "E27", "q": "工作空間狹小 (影響活動/伸展)", "cat": "人因性危害", "lvls": ["空間充足", "空間受限但無不適", "空間受限致身體不適/醫師評估有害"]}, {"id": "E28", "q": "持續性重物處理工作", "cat": "人因性危害", "lvls": ["-", "-", "妊娠中(>6kg)、分娩後6月(>10kg)、分娩後1年內(>20kg)"]}, {"id": "E29", "q": "斷續性重物處理工作", "cat": "人因性危害", "lvls": ["-", "-", "妊娠中(>10kg)、分娩後6月(>15kg)、分娩後1年內(>30kg)"]}, {"id": "E30", "q": "長時間站立 (無坐具)", "cat": "人因性危害", "lvls": ["可自由坐下休息", "須長時間站立但有休息機制", "連續長時間站立且醫師評估有害"]}, {"id": "E31", "q": "長時間靜坐 (無法走動)", "cat": "人因性危害", "lvls": ["可自由起身活動", "受限無法頻繁活動", "醫師評估有害"]}, {"id": "E32", "q": "單獨作業/易受暴力攻擊", "cat": "工作壓力/職場暴力", "lvls": ["無此情形", "有此情形但有防護/連繫機制", "醫師評估身心健康有危害"]}, {"id": "E33", "q": "工作負荷", "cat": "工作壓力/職場暴力", "lvls": ["壓力低/彈性高", "頻繁加班/出差", "異常負荷且醫師建議調整"]}, {"id": "E34", "q": "輪班/夜間工作", "cat": "工作壓力/職場暴力", "lvls": ["正常日班", "輪班/夜間但醫師評估無害", "醫師評估有害或勞工無法適應"]}, {"id": "E35", "q": "頻繁加班/國外出差", "cat": "工作壓力/職場暴力", "lvls": ["無或偶爾", "經常性但醫師評估無害", "醫師評估有害"]}];
+const categories = ["物理性危害", "化學性危害", "生物性危害", "人因性危害", "工作壓力/職場暴力"];
+const STORAGE_KEY = "maternal_form_cache";
+let selections = {};
+
+const list = document.getElementById('riskList');
+questions.forEach((item, idx) => {
+    selections[idx] = 1; 
+    const div = document.createElement('div');
+    div.className = 'risk-row';
+    div.innerHTML = `
+        <div class="risk-header">
+            <div><span class="risk-id">${item.id}</span><strong>${item.q}</strong></div>
+            <span class="cat-tag">${item.cat}</span>
+        </div>
+        <div class="lvl-btn-group">
+            <div class="btn-lvl btn-lvl1 active" id="btn_${idx}_1" onclick="selectLvl(${idx}, 1)">第一級</div>
+            <div class="btn-lvl btn-lvl2" id="btn_${idx}_2" onclick="selectLvl(${idx}, 2)">第二級</div>
+            <div class="btn-lvl btn-lvl3" id="btn_${idx}_3" onclick="selectLvl(${idx}, 3)">第三級</div>
+        </div>
+        <div class="standard-container">
+            <div class="standard-box selected" id="box_${idx}_1"><span class="standard-label">一級標準</span><div class="standard-text">${item.lvls[0]}</div></div>
+            <div class="standard-box" id="box_${idx}_2"><span class="standard-label">二級標準</span><div class="standard-text">${item.lvls[1]}</div></div>
+            <div class="standard-box" id="box_${idx}_3"><span class="standard-label">三級標準</span><div class="standard-text">${item.lvls[2]}</div></div>
+        </div>
+        <textarea id="note_${idx}" oninput="saveCache()" placeholder="現場備註..." style="margin-top:12px; height:50px; font-size:0.85rem;"></textarea>
+    `;
+    list.appendChild(div);
+});
+
+function saveCache() {
+    const notes = {};
+    questions.forEach((_, i) => { notes[i] = document.getElementById(`note_${i}`).value; });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ dept: document.getElementById('evalDept').value, date: document.getElementById('evalDate').value, selections: selections, notes: notes }));
+}
+function loadCache() {
+    const data = localStorage.getItem(STORAGE_KEY); if (!data) return;
+    const cache = JSON.parse(data);
+    if (cache.dept) document.getElementById('evalDept').value = cache.dept;
+    if (cache.date) document.getElementById('evalDate').value = cache.date;
+    if (cache.selections) Object.keys(cache.selections).forEach(idx => selectLvl(parseInt(idx), cache.selections[idx], false));
+    if (cache.notes) Object.keys(cache.notes).forEach(idx => document.getElementById(`note_${idx}`).value = cache.notes[idx]);
+}
+function resetForm() { if(confirm("確定要重製所有填寫內容嗎？")) { localStorage.removeItem(STORAGE_KEY); location.reload(); } }
+function selectLvl(qIdx, lvl, shouldSave = true) {
+    for(let i=1; i<=3; i++) { document.getElementById(`btn_${qIdx}_${i}`).classList.remove('active'); document.getElementById(`box_${qIdx}_${i}`).classList.remove('selected'); }
+    document.getElementById(`btn_${qIdx}_${lvl}`).classList.add('active'); document.getElementById(`box_${qIdx}_${lvl}`).classList.add('selected');
+    selections[qIdx] = lvl; if(shouldSave) saveCache();
+}
+
+const canvas = document.getElementById("sigCanvas"); const ctx = canvas.getContext("2d"); let isDrawing = false;
+function initCanvas() { const ratio = window.devicePixelRatio || 1; canvas.width = canvas.offsetWidth * ratio; canvas.height = canvas.offsetHeight * ratio; ctx.scale(ratio, ratio); ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.strokeStyle = "#333"; }
+window.addEventListener("resize", initCanvas); initCanvas();
+canvas.addEventListener('mousedown', startDraw); canvas.addEventListener('touchstart', startDraw);
+canvas.addEventListener('mousemove', draw); canvas.addEventListener('touchmove', draw);
+canvas.addEventListener('mouseup', stopDraw); canvas.addEventListener('touchend', stopDraw);
+function startDraw(e) { isDrawing = true; ctx.beginPath(); const p = getPos(e); ctx.moveTo(p.x, p.y); }
+function draw(e) { if(!isDrawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }
+function stopDraw() { isDrawing = false; }
+function getPos(e) { const rect = canvas.getBoundingClientRect(); const clientX = e.touches ? e.touches[0].clientX : e.clientX; const clientY = e.touches ? e.touches[0].clientY : e.clientY; return { x: clientX - rect.left, y: clientY - rect.top }; }
+function clearSig() { ctx.clearRect(0,0,canvas.width,canvas.height); ctx.beginPath(); }
+
+function generateReport() {
+    const dept = document.getElementById('evalDept').value;
+    const date = document.getElementById('evalDate').value;
+    
+    // 改良版分類最高風險統計邏輯
+    let catMaxLvl = {};
+    categories.forEach(c => catMaxLvl[c] = 1); 
+
+    let rows = "";
+    questions.forEach((q, i) => {
+        const lvl = selections[i];
+        if(lvl > catMaxLvl[q.cat]) catMaxLvl[q.cat] = lvl; // 擷取最高級
+
+        const note = document.getElementById(`note_${i}`).value;
+        const color = lvl==3 ? "#e74c3c" : (lvl==2 ? "#f39c12" : "#2ecc71");
+        rows += `<tr>
+            <td style="text-align:center;">${q.id}</td>
+            <td style="text-align:center; font-size:0.8rem; color:#666;">${q.cat}</td>
+            <td>${q.q}</td>
+            <td style="color:${color}; font-weight:bold; text-align:center;">第${lvl}級</td>
+            <td>${q.lvls[lvl-1]}</td>
+            <td>${note}</td>
+        </tr>`;
+    });
+
+    const lvlMap = {
+        1: { text: "✅ 無危害", color: "#27ae60" },
+        2: { text: "⚠️ 可能有危害", color: "#f39c12" },
+        3: { text: "❗ 已知有危害", color: "#e74c3c" }
+    };
+
+    let catHtml = "";
+    for(let cat in catMaxLvl) {
+        const res = lvlMap[catMaxLvl[cat]];
+        catHtml += `<div style="margin-bottom:8px;">● ${cat}：<span style="color:${res.color}; font-weight:bold;">${res.text}</span></div>`;
+    }
+
+    const html = `<html><head><meta charset="UTF-8"><style>
+        body{font-family:sans-serif; padding:40px; color:#333; line-height:1.5;}
+        table{width:100%; border-collapse:collapse; margin-top:20px;}
+        th,td{border:1px solid #ccc; padding:10px; font-size:0.85rem;}
+        th{background:#f8f9fa; color:#0288d1;}
+        .header{text-align:center; border-bottom:2px solid #0288d1; padding-bottom:10px;}
+        .stats-box { margin-top:30px; padding:20px; background:#f9f9f9; border-left:5px solid #0288d1; }
+    </style></head><body>
+        <div class="header"><h2>母性健康保護環境評估報告</h2></div>
+        <p><strong>評估部門：</strong>${dept} &nbsp;&nbsp; <strong>評估日期：</strong>${date}</p>
+        <table>
+            <thead><tr><th width="5%">ID</th><th width="10%">危害類別</th><th width="20%">危害項目</th><th width="10%">分級</th><th width="35%">管理內容建議</th><th width="20%">備註</th></tr></thead>
+            <tbody>${rows}</tbody>
+        </table>
+        <div class="stats-box"><div style="font-weight:bold;margin-bottom:12px;color:#0288d1;font-size:1.1rem;">危害類別風險結論 (擷取最高危害等級)：</div>${catHtml}</div>
+        <div style="margin-top:40px;">評估人簽章：<br><img src="${canvas.toDataURL()}" style="height:70px; border-bottom:1px solid #000;"></div>
+    </body></html>`;
+
+    const blob = new Blob([html], {type: "text/html"});
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "母性保護報告_" + dept + "_" + date + ".html";
+    link.click();
+}
+window.onload = loadCache;
+</script>
+</body>
+</html>
